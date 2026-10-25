@@ -1,6 +1,6 @@
 // Small offline cache so the app opens without a connection.
 // Bump CACHE when you change index.html so phones pick up the new version.
-var CACHE = "stoico-v1";
+var CACHE = "stoico-v2";
 var FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (event) {
