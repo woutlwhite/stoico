@@ -1,0 +1,258 @@
+import SwiftUI
+
+struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
+
+    @AppStorage("showEnglish") private var showEnglish = true
+    @AppStorage("showOriginal") private var showOriginal = false
+    @AppStorage("remindersOn") private var remindersOn = true
+    @AppStorage("reminderHour") private var reminderHour = 8
+    @AppStorage("reminderMinute") private var reminderMinute = 0
+
+    @State private var today = Date()
+    @State private var showSettings = false
+
+    private var item: StoicText { TextStore.text(for: today) }
+
+    var body: some View {
+        // Layout and sizes follow the web app (main, header, .source, .it, .toggle-row, .en, .note).
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                expiryBanner
+
+                Text("\(item.source) — \(item.translator)")
+                    .font(Theme.serif(14.5, relativeTo: .subheadline).italic())
+                    .foregroundStyle(Theme.muted)
+                    .padding(.bottom, 18)
+
+                sectionLabel("Italiano")
+                Text(item.it)
+                    .font(Theme.serif(20.5, relativeTo: .title3))
+                    .foregroundStyle(Theme.ink)
+                    .lineSpacing(8)
+                    .textSelection(.enabled)
+
+                Button(showEnglish ? "Nascondi inglese" : "Mostra inglese") {
+                    withAnimation { showEnglish.toggle() }
+                }
+                .buttonStyle(PillButtonStyle())
+                .frame(maxWidth: .infinity)
+                .padding(.top, 30)
+                .padding(.bottom, 26)
+
+                if showEnglish {
+                    englishBlock
+                }
+
+                Text("Un testo al giorno · testi in pubblico dominio")
+                    .font(Theme.serif(13, relativeTo: .footnote))
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 40)
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 28)
+            .padding(.bottom, 56)
+            .frame(maxWidth: 608, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Theme.background.ignoresSafeArea())
+        .tint(Theme.accent)
+        .sheet(isPresented: $showSettings) {
+            SettingsView(remindersOn: $remindersOn,
+                         reminderHour: $reminderHour,
+                         reminderMinute: $reminderMinute) {
+                Task { await refreshNotifications() }
+            }
+        }
+        .task { await startup() }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                today = Date()
+                Task { await refreshNotifications() }
+            }
+        }
+    }
+
+    // MARK: Pieces
+
+    /// "Stoico" in small caps on the left, the date on the right, a thin rule below.
+    /// The bell for reminders is the only addition compared to the web app.
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("Stoico")
+                .font(Theme.serif(17, relativeTo: .headline).weight(.semibold).lowercaseSmallCaps())
+                .tracking(2.4)
+                .foregroundStyle(Theme.accent)
+
+            Spacer(minLength: 8)
+
+            // Like the CSS "text-transform: capitalize": "Domenica 25 Ottobre".
+            Text(today.formatted(.dateTime.weekday(.wide).day().month(.wide)
+                .locale(Locale(identifier: "it_IT"))).capitalized)
+                .font(Theme.serif(15, relativeTo: .subheadline))
+                .foregroundStyle(Theme.muted)
+
+            Button { showSettings = true } label: {
+                Image(systemName: "bell")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+            }
+            .accessibilityLabel("Reminders")
+        }
+        .padding(.bottom, 12)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Theme.line).frame(height: 1)
+        }
+        .padding(.bottom, 28)
+    }
+
+    private var englishBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionLabel(showOriginal ? "English · original wording" : "English")
+            Text(showOriginal ? item.original : item.en)
+                .font(Theme.serif(17, relativeTo: .body))
+                .foregroundStyle(Theme.muted)
+                .lineSpacing(7)
+                .textSelection(.enabled)
+
+            // Extra in the iOS app: switch between modern and original English.
+            Button(showOriginal ? "Show modern English" : "Show original wording") {
+                withAnimation { showOriginal.toggle() }
+            }
+            .font(.footnote)
+            .foregroundStyle(Theme.accent)
+            .padding(.top, 14)
+
+            Text(showOriginal
+                 ? "Public-domain translation, \(item.translator)."
+                 : "Modern English rewrite of the public-domain text.")
+                .font(.caption)
+                .foregroundStyle(Theme.muted)
+                .padding(.top, 4)
+        }
+        .padding(.top, 22)
+        .overlay(alignment: .top) {
+            Rectangle().fill(Theme.line).frame(height: 1)
+        }
+    }
+
+    /// Small uppercase sans-serif label in the accent color, like the web ".label".
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text.uppercased())
+            .font(.caption2.weight(.semibold))
+            .tracking(1.3)
+            .foregroundStyle(Theme.accent)
+            .padding(.bottom, 8)
+    }
+
+    /// Warns inside the app when the build runs out within 2 days.
+    @ViewBuilder
+    private var expiryBanner: some View {
+        if let expiry = Reminders.expiryDate(), expiry.timeIntervalSinceNow < 2 * 86_400 {
+            let text = expiry > Date()
+                ? "This install expires \(expiry.formatted(.relative(presentation: .named))). Run it from Xcode again to renew it."
+                : "This install has expired. Run it from Xcode again."
+            Label(text, systemImage: "exclamationmark.triangle")
+                .font(.footnote)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.orange.opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 18)
+        }
+    }
+
+    // MARK: Notifications
+
+    private func startup() async {
+        if remindersOn { _ = await Reminders.requestAuthorization() }
+        await refreshNotifications()
+    }
+
+    private func refreshNotifications() async {
+        await Reminders.rescheduleDaily(enabled: remindersOn, hour: reminderHour, minute: reminderMinute)
+        await Reminders.scheduleExpiryReminder()
+    }
+}
+
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var remindersOn: Bool
+    @Binding var reminderHour: Int
+    @Binding var reminderMinute: Int
+    var onChange: () -> Void
+
+    private var timeBinding: Binding<Date> {
+        Binding(
+            get: {
+                Calendar.current.date(from: DateComponents(hour: reminderHour, minute: reminderMinute)) ?? Date()
+            },
+            set: { newValue in
+                let c = Calendar.current.dateComponents([.hour, .minute], from: newValue)
+                reminderHour = c.hour ?? 8
+                reminderMinute = c.minute ?? 0
+                onChange()
+            }
+        )
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Daily text") {
+                    Toggle("Daily reminder", isOn: $remindersOn)
+                        .onChange(of: remindersOn) { on in
+                            Task {
+                                if on { _ = await Reminders.requestAuthorization() }
+                                onChange()
+                            }
+                        }
+                    if remindersOn {
+                        DatePicker("Time", selection: timeBinding, displayedComponents: .hourAndMinute)
+                    }
+                    Button("Send a test notification in 5 seconds") {
+                        Task {
+                            _ = await Reminders.requestAuthorization()
+                            await Reminders.sendTest()
+                        }
+                    }
+                }
+                .listRowBackground(Theme.card)
+
+                Section("This install") {
+                    if let expiry = Reminders.expiryDate() {
+                        LabeledContent("Expires", value: expiry.formatted(date: .abbreviated, time: .shortened))
+                        Text("You get a reminder at 18:00 the day before. To renew, press Run in Xcode with the iPhone connected.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("No expiry date found (App Store or TestFlight build).")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .listRowBackground(Theme.card)
+
+                Section {
+                    Text("Notifications are scheduled on the phone for the next 60 days and refreshed each time you open the app. If you don't open it for 60 days, they run out.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .listRowBackground(Theme.card)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .navigationTitle("Reminders")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .tint(Theme.accent)
+        .presentationDetents([.medium, .large])
+    }
+}
