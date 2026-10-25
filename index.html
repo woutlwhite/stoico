@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stoico</title>
+<meta name="description" content="Un testo stoico al giorno, in italiano e in inglese.">
+<meta name="theme-color" content="#f5efe3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1815" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stoico">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --bg: #f5efe3;
+    --ink: #2b2620;
+    --muted: #756b5e;
+    --accent: #9a4a2f;
+    --line: #d9cfbc;
+    --card: #fbf7ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1815;
+      --ink: #ece4d4;
+      --muted: #a39887;
+      --accent: #d9805f;
+      --line: #3a342c;
+      --card: #231f1b;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  main {
+    max-width: 38rem;
+    margin: 0 auto;
+    padding: 28px 22px 56px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    margin-bottom: 28px;
+  }
+  .brand {
+    font-variant: small-caps;
+    letter-spacing: .14em;
+    font-size: 1.05rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .date {
+    font-size: .92rem;
+    color: var(--muted);
+    text-transform: capitalize;
+  }
+  .source {
+    margin: 0 0 18px;
+    font-size: .9rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+  .label {
+    font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+    font-size: .7rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 8px;
+    font-weight: 600;
+  }
+  .it p, .en p { margin: 0; }
+  .it p { font-size: 1.28rem; line-height: 1.62; }
+  .en p { font-size: 1.05rem; color: var(--muted); }
+  .toggle-row { margin: 30px 0 26px; text-align: center; }
+  button {
+    font: inherit;
+    font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+    font-size: .95rem;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 11px 22px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  button:active { transform: scale(.98); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .en { border-top: 1px solid var(--line); padding-top: 22px; }
+  .en[hidden] { display: none; }
+  .note {
+    margin-top: 40px;
+    font-size: .8rem;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="brand">Stoico</span>
+    <span class="date" id="date"></span>
+  </header>
+
+  <p class="source" id="source"></p>
+
+  <section class="it" lang="it" aria-label="Italiano">
+    <p class="label">Italiano</p>
+    <p id="it-text"></p>
+  </section>
+
+  <div class="toggle-row">
+    <button id="toggle" type="button" aria-controls="en-block" aria-expanded="true">Nascondi inglese</button>
+  </div>
+
+  <section class="en" id="en-block" lang="en" aria-label="English">
+    <p class="label">English</p>
+    <p id="en-text"></p>
+  </section>
+
+  <p class="note">Un testo al giorno · testi in pubblico dominio</p>
+</main>
+
+<script>
+// ---------------------------------------------------------------
+// TEXTS — to add more, copy one block and append it to this list.
+// Order = order of the days. After the last one it starts again.
+// English: public-domain translations (Long 1862, Carter 1758).
+// Italian: translation prepared for this app.
+// ---------------------------------------------------------------
+var TEXTS = [
+  {
+    src: "Marco Aurelio · Meditazioni, II.1",
+    tr: "trad. inglese: George Long, 1862",
+    it: "Comincia la mattina dicendo a te stesso: incontrerò l'impiccione, l'ingrato, l'arrogante, l'ingannatore, l'invidioso, l'insofferente della compagnia. Tutto questo accade loro per ignoranza di ciò che è bene e di ciò che è male. Ma io, che ho visto che la natura del bene è bella e quella del male è brutta, e che la natura di chi sbaglia è affine alla mia — non solo perché ha lo stesso sangue o lo stesso seme, ma perché partecipa della stessa intelligenza e della stessa porzione del divino — non posso essere danneggiato da nessuno di loro, perché nessuno può farmi cadere in qualcosa di brutto; né posso adirarmi con un mio parente, né odiarlo. Siamo nati per collaborare, come i piedi, come le mani, come le palpebre, come le file dei denti superiori e inferiori. Agire gli uni contro gli altri è dunque contrario alla natura; e agire gli uni contro gli altri significa irritarsi e voltarsi dall'altra parte.",
+    en: "Begin the morning by saying to thyself, I shall meet with the busy-body, the ungrateful, arrogant, deceitful, envious, unsocial. All these things happen to them by reason of their ignorance of what is good and evil. But I who have seen the nature of the good that it is beautiful, and of the bad that it is ugly, and the nature of him who does wrong, that it is akin to me, not only of the same blood or seed, but that it participates in the same intelligence and the same portion of the divinity, I can neither be injured by any of them, for no one can fix on me what is ugly, nor can I be angry with my kinsman, nor hate him. For we are made for co-operation, like feet, like hands, like eyelids, like the rows of the upper and lower teeth. To act against one another then is contrary to nature; and it is acting against one another to be vexed and to turn away."
+  },
+  {
+    src: "Epitteto · Manuale, 1",
+    tr: "trad. inglese: Elizabeth Carter, 1758",
+    it: "Alcune cose dipendono da noi, altre no. Dipendono da noi l'opinione, l'impulso, il desiderio, l'avversione e, in una parola, tutto ciò che è opera nostra. Non dipendono da noi il corpo, i beni, la reputazione, le cariche e, in una parola, tutto ciò che non è opera nostra. Le cose che dipendono da noi sono per natura libere, senza impedimenti, senza ostacoli; quelle che non dipendono da noi sono deboli, servili, soggette a impedimenti, appartenenti ad altri.",
+    en: "Some things are in our control, and others not. Things in our control are opinion, pursuit, desire, aversion, and, in a word, whatever are our own actions. Things not in our control are body, property, reputation, command, and, in one word, whatever are not our own actions. The things in our control are by nature free, unrestrained, unhindered; but those not in our control are weak, slavish, restrained, belonging to others."
+  },
+  {
+    src: "Marco Aurelio · Meditazioni, IV.3 (inizio)",
+    tr: "trad. inglese: George Long, 1862",
+    it: "Gli uomini cercano per sé dei rifugi: case di campagna, spiagge e montagne; e anche tu sei solito desiderare molto queste cose. Ma questo è del tutto segno della gente più comune, perché è in tuo potere, ogni volta che lo scegli, ritirarti in te stesso. In nessun luogo, infatti, un uomo si ritira con più quiete e con meno affanni che nella propria anima, soprattutto quando ha dentro di sé pensieri tali che, guardandovi, entra subito in perfetta tranquillità; e io affermo che la tranquillità non è altro che il buon ordine della mente. Concediti dunque continuamente questo rifugio e rinnovati; e siano i tuoi princìpi brevi e fondamentali, tali che, appena vi ricorrerai, bastino a purificare completamente l'anima e a rimandarti, libero da ogni scontento, alle cose a cui ritorni.",
+    en: "Men seek retreats for themselves, houses in the country, sea-shores, and mountains; and thou too art wont to desire such things very much. But this is altogether a mark of the most common sort of men, for it is in thy power whenever thou shalt choose to retire into thyself. For nowhere either with more quiet or more freedom from trouble does a man retire than into his own soul, particularly when he has within him such thoughts that by looking into them he is immediately in perfect tranquillity; and I affirm that tranquillity is nothing else than the good ordering of the mind. Constantly then give to thyself this retreat, and renew thyself; and let thy principles be brief and fundamental, which, as soon as thou shalt recur to them, will be sufficient to cleanse the soul completely, and to send thee back free from all discontent with the things to which thou returnest."
+  },
+  {
+    src: "Epitteto · Manuale, 5",
+    tr: "trad. inglese: Elizabeth Carter, 1758",
+    it: "Gli uomini sono turbati non dalle cose, ma dai princìpi e dalle idee che si fanno intorno alle cose. La morte, per esempio, non è terribile, altrimenti sarebbe apparsa tale anche a Socrate. Il terrore sta invece nella nostra idea della morte, cioè che sia terribile. Quando dunque siamo ostacolati, turbati o afflitti, non attribuiamolo mai ad altri, ma a noi stessi, cioè ai nostri princìpi.",
+    en: "Men are disturbed, not by things, but by the principles and notions which they form concerning things. Death, for instance, is not terrible, else it would have appeared so to Socrates. But the terror consists in our notion of death that it is terrible. When therefore we are hindered, or disturbed, or grieved, let us never attribute it to others, but to ourselves; that is, to our own principles."
+  },
+  {
+    src: "Marco Aurelio · Meditazioni, V.1 (inizio)",
+    tr: "trad. inglese: George Long, 1862",
+    it: "Al mattino, quando ti alzi controvoglia, abbi presente questo pensiero: mi alzo per il lavoro di un essere umano. Perché dunque dovrei essere scontento, se sto per fare le cose per le quali esisto e per le quali sono stato portato nel mondo? O sono stato fatto per questo, per starmene sotto le coperte a tenermi al caldo? — Ma è più piacevole. — Esisti dunque per procurarti piacere, e per niente per l'azione e la fatica? Non vedi le piantine, gli uccellini, le formiche, i ragni, le api lavorare insieme per mettere in ordine ciascuna la propria parte dell'universo?",
+    en: "In the morning when thou risest unwillingly, let this thought be present—I am rising to the work of a human being. Why then am I dissatisfied if I am going to do the things for which I exist and for which I was brought into the world? Or have I been made for this, to lie in the bed-clothes and keep myself warm?—But this is more pleasant.—Dost thou exist then to take thy pleasure, and not at all for action or exertion? Dost thou not see the little plants, the little birds, the ants, the spiders, the bees working together to put in order their several parts of the universe?"
+  },
+  {
+    src: "Epitteto · Manuale, 15",
+    tr: "trad. inglese: Elizabeth Carter, 1758",
+    it: "Ricorda che nella vita devi comportarti come a un banchetto. Ti viene portato qualcosa? Stendi la mano e prendine la tua parte con misura. Passa oltre? Non trattenerlo. Non è ancora arrivato? Non protendere verso di esso il tuo desiderio, ma aspetta che giunga a te. Fa' così riguardo ai figli, alla moglie, alle cariche pubbliche, alle ricchezze, e un giorno o l'altro sarai un degno commensale degli dèi.",
+    en: "Remember that you must behave in life as at a banquet. Is anything brought round to you? Put out your hand and take your share with moderation. Does it pass by you? Don't stop it. Is it not yet come? Don't stretch your desire towards it, but wait till it reaches you. Do this with regard to children, to a wife, to public posts, to riches, and you will some time or other be a worthy partner of the feasts of the gods."
+  },
+  {
+    src: "Marco Aurelio · Meditazioni, II.17 (inizio)",
+    tr: "trad. inglese: George Long, 1862",
+    it: "Il tempo della vita umana è un punto, la sostanza è in flusso, la percezione è ottusa, la composizione dell'intero corpo è soggetta a putrefazione, l'anima è un vortice, la sorte è difficile da prevedere e la fama è cosa priva di giudizio. E per dirla in una parola, tutto ciò che appartiene al corpo è un fiume, ciò che appartiene all'anima è sogno e vapore, la vita è una guerra e un soggiorno da straniero, e dopo la fama viene l'oblio. Che cosa, dunque, può guidare l'uomo? Una cosa sola: la filosofia.",
+    en: "Of human life the time is a point, and the substance is in a flux, and the perception dull, and the composition of the whole body subject to putrefaction, and the soul a whirl, and fortune hard to divine, and fame a thing devoid of judgement. And to say all in a word, everything which belongs to the body is a stream, and what belongs to the soul is a dream and vapour, and life is a warfare and a stranger's sojourn, and after fame is oblivion. What then is that which is able to conduct a man? One thing and only one, philosophy."
+  },
+  {
+    src: "Epitteto · Manuale, 17",
+    tr: "trad. inglese: Elizabeth Carter, 1758",
+    it: "Ricorda che sei un attore in un dramma, del tipo che l'autore vuole farlo. Se è breve, in uno breve; se è lungo, in uno lungo. Se è suo piacere che tu reciti la parte di un povero, di uno zoppo, di un governatore o di un privato cittadino, bada a recitarla con naturalezza. Perché il tuo compito è questo: recitare bene il personaggio che ti è stato assegnato; sceglierlo spetta a un altro.",
+    en: "Remember that you are an actor in a drama, of such a kind as the author pleases to make it. If short, of a short one; if long, of a long one. If it is his pleasure you should act a poor man, a cripple, a governor, or a private person, see that you act it naturally. For this is your business, to act well the character assigned you; to choose it is another's."
+  },
+  {
+    src: "Marco Aurelio · Meditazioni, IV.7",
+    tr: "trad. inglese: George Long, 1862",
+    it: "Togli la tua opinione, e verrà tolto il lamento: «Sono stato danneggiato». Togli il lamento «Sono stato danneggiato», e il danno è tolto.",
+    en: "Take away thy opinion, and then there is taken away the complaint, ‘I have been harmed.’ Take away the complaint, ‘I have been harmed,’ and the harm is taken away."
+  },
+  {
+    src: "Epitteto · Manuale, 20",
+    tr: "trad. inglese: Elizabeth Carter, 1758",
+    it: "Ricorda che non è chi ti insulta o ti percuote a offenderti, ma l'opinione che questi atti siano offensivi. Quando dunque qualcuno ti irrita, sii certo che è la tua stessa opinione a irritarti. Cerca perciò, innanzitutto, di non lasciarti trascinare dalle apparenze. Perché se una volta guadagni tempo e respiro, ti sarà più facile dominare te stesso.",
+    en: "Remember that it is not he who gives abuse or blows who affronts, but the opinion about these things as being insulting. When therefore any one irritates you, be assured that it is your own opinion which irritates you. Try, therefore, in the first place, not to be hurried away with the appearance. For if you once gain time and respite, you will more easily command yourself."
+  },
+  {
+    src: "Marco Aurelio · Meditazioni, VI.6",
+    tr: "trad. inglese: George Long, 1862",
+    it: "Il modo migliore di vendicarti è non diventare simile a chi ti ha fatto torto.",
+    en: "The best way of avenging thyself is not to become like the wrong doer."
+  },
+  {
+    src: "Epitteto · Manuale, 8",
+    tr: "trad. inglese: Elizabeth Carter, 1758",
+    it: "Non pretendere che le cose accadano come desideri, ma desidera che accadano come accadono, e andrai avanti bene.",
+    en: "Do not demand that things happen as you wish, but wish that they happen as they do happen, and you will go on well."
+  },
+  {
+    src: "Marco Aurelio · Meditazioni, XII.4",
+    tr: "trad. inglese: George Long, 1862",
+    it: "Mi sono spesso meravigliato di come ogni uomo ami se stesso più di tutti gli altri, eppure dia meno valore al proprio giudizio su di sé che al giudizio altrui.",
+    en: "I have often wondered how it is that every man loves himself more than all the rest of men, but yet sets less value on his own opinion of himself than on the opinion of others."
+  },
+  {
+    src: "Marco Aurelio · Meditazioni, X.16",
+    tr: "trad. inglese: George Long, 1862",
+    it: "Non parlare più di come debba essere un uomo buono, ma sii tale.",
+    en: "No longer talk at all about the kind of man that a good man ought to be, but be such."
+  }
+];
+
+// ---------------------------------------------------------------
+
+function dayIndex(date, n) {
+  // Counts calendar days in the user's local time, so the text
+  // changes at local midnight and is the same all day.
+  var utc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  var start = Date.UTC(2026, 0, 1);
+  var days = Math.floor((utc - start) / 86400000);
+  return ((days % n) + n) % n;
+}
+
+function storeGet(key) {
+  try { return window.localStorage.getItem(key); } catch (e) { return null; }
+}
+function storeSet(key, value) {
+  try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+
+(function init() {
+  var now = new Date();
+  var item = TEXTS[dayIndex(now, TEXTS.length)];
+
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("source").textContent = item.src + " — " + item.tr;
+  document.getElementById("it-text").textContent = item.it;
+  document.getElementById("en-text").textContent = item.en;
+
+  var enBlock = document.getElementById("en-block");
+  var btn = document.getElementById("toggle");
+
+  function setEnglishVisible(visible) {
+    enBlock.hidden = !visible;
+    btn.textContent = visible ? "Nascondi inglese" : "Mostra inglese";
+    btn.setAttribute("aria-expanded", visible ? "true" : "false");
+  }
+
+  // English is visible by default; the choice is remembered.
+  setEnglishVisible(storeGet("showEnglish") !== "0");
+
+  btn.addEventListener("click", function () {
+    var visible = enBlock.hidden; // currently hidden -> will show
+    setEnglishVisible(visible);
+    storeSet("showEnglish", visible ? "1" : "0");
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
