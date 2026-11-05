@@ -25,7 +25,7 @@ enum Reminders {
     // MARK: Daily text
 
     /// Replaces all pending daily notifications with the next 60 days.
-    static func rescheduleDaily(enabled: Bool, hour: Int, minute: Int) async {
+    static func rescheduleDaily(enabled: Bool, hour: Int, minute: Int, language: Language) async {
         let pending = await center.pendingNotificationRequests()
         let old = pending.map { $0.identifier }.filter { $0.hasPrefix(dailyPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
@@ -45,9 +45,8 @@ enum Reminders {
 
             let item = TextStore.text(for: day)
             let content = UNMutableNotificationContent()
-            content.title = "Stoico · \(item.author)"
-            content.body = item.excerpt
-            content.sound = .default
+            content.title = "Stoico · \(item.author(in: language))"
+            content.body = item.excerpt(in: language)
 
             let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
             let id = String(format: "%@%04d%02d%02d", dailyPrefix,
@@ -91,7 +90,6 @@ enum Reminders {
         let content = UNMutableNotificationContent()
         content.title = "Stoico expires tomorrow"
         content.body = "Connect your iPhone to the Mac, open the project in Xcode and press Run to renew the app."
-        content.sound = .default
 
         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
         let request = UNNotificationRequest(identifier: expiryId, content: content, trigger: trigger)
@@ -101,13 +99,12 @@ enum Reminders {
     // MARK: Test
 
     /// Sends the day's real notification in 5 seconds, so you can check it works.
-    static func sendTest() async {
+    static func sendTest(language: Language) async {
         guard await isAuthorized() else { return }
         let item = TextStore.text(for: Date())
         let content = UNMutableNotificationContent()
-        content.title = "Stoico · \(item.author)"
-        content.body = item.excerpt
-        content.sound = .default
+        content.title = "Stoico · \(item.author(in: language))"
+        content.body = item.excerpt(in: language)
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
         try? await center.add(UNNotificationRequest(identifier: "test-\(UUID().uuidString)",
                                                     content: content, trigger: trigger))

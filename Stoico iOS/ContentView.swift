@@ -8,6 +8,7 @@ struct ContentView: View {
     @AppStorage("remindersOn") private var remindersOn = true
     @AppStorage("reminderHour") private var reminderHour = 8
     @AppStorage("reminderMinute") private var reminderMinute = 0
+    @AppStorage("language") private var language: Language = .italian
 
     @State private var today = Date()
     @State private var showSettings = false
@@ -21,19 +22,19 @@ struct ContentView: View {
                 header
                 expiryBanner
 
-                Text("\(item.source) — \(item.translator)")
+                Text("\(item.source(in: language)) — \(item.translator)")
                     .font(Theme.serif(14.5, relativeTo: .subheadline).italic())
                     .foregroundStyle(Theme.muted)
                     .padding(.bottom, 18)
 
-                sectionLabel("Italiano")
-                Text(item.it)
+                sectionLabel(language.name)
+                Text(item.text(in: language))
                     .font(Theme.serif(20.5, relativeTo: .title3))
                     .foregroundStyle(Theme.ink)
                     .lineSpacing(8)
                     .textSelection(.enabled)
 
-                Button(showEnglish ? "Nascondi inglese" : "Mostra inglese") {
+                Button(showEnglish ? language.hideEnglish : language.showEnglish) {
                     withAnimation { showEnglish.toggle() }
                 }
                 .buttonStyle(PillButtonStyle())
@@ -45,12 +46,14 @@ struct ContentView: View {
                     englishBlock
                 }
 
-                Text("Un testo al giorno · testi in pubblico dominio")
+                Text(language.footer)
                     .font(Theme.serif(13, relativeTo: .footnote))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 40)
+
+                expiryFooter
             }
             .padding(.horizontal, 22)
             .padding(.top, 28)
@@ -63,7 +66,8 @@ struct ContentView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView(remindersOn: $remindersOn,
                          reminderHour: $reminderHour,
-                         reminderMinute: $reminderMinute) {
+                         reminderMinute: $reminderMinute,
+                         language: $language) {
                 Task { await refreshNotifications() }
             }
         }
@@ -79,7 +83,7 @@ struct ContentView: View {
     // MARK: Pieces
 
     /// "Stoico" in small caps on the left, the date on the right, a thin rule below.
-    /// The bell for reminders is the only addition compared to the web app.
+    /// The settings button (reminders, language) is the only addition compared to the web app.
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text("Stoico")
@@ -89,18 +93,17 @@ struct ContentView: View {
 
             Spacer(minLength: 8)
 
-            // Like the CSS "text-transform: capitalize": "Domenica 25 Ottobre".
-            Text(today.formatted(.dateTime.weekday(.wide).day().month(.wide)
-                .locale(Locale(identifier: "it_IT"))).capitalized)
+            // Italian like the CSS "text-transform: capitalize": "Domenica 25 Ottobre".
+            Text(language.headerDate(today))
                 .font(Theme.serif(15, relativeTo: .subheadline))
                 .foregroundStyle(Theme.muted)
 
             Button { showSettings = true } label: {
-                Image(systemName: "bell")
+                Image(systemName: "gearshape")
                     .font(.subheadline)
                     .foregroundStyle(Theme.muted)
             }
-            .accessibilityLabel("Reminders")
+            .accessibilityLabel("Settings")
         }
         .padding(.bottom, 12)
         .overlay(alignment: .bottom) {
@@ -132,6 +135,16 @@ struct ContentView: View {
                 .font(.caption)
                 .foregroundStyle(Theme.muted)
                 .padding(.top, 4)
+
+            if let meaning = item.meaning, !meaning.isEmpty {
+                sectionLabel("What he means")
+                    .padding(.top, 28)
+                Text(meaning)
+                    .font(Theme.serif(17, relativeTo: .body))
+                    .foregroundStyle(Theme.ink)
+                    .lineSpacing(7)
+                    .textSelection(.enabled)
+            }
         }
         .padding(.top, 22)
         .overlay(alignment: .top) {
@@ -164,6 +177,21 @@ struct ContentView: View {
         }
     }
 
+    /// Always shows the expiry date of the installed build, below the footer.
+    @ViewBuilder
+    private var expiryFooter: some View {
+        if let expiry = Reminders.expiryDate() {
+            Text(expiry > Date()
+                 ? "This version expires \(expiry.formatted(date: .abbreviated, time: .shortened))"
+                 : "This version has expired")
+                .font(.caption)
+                .foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 6)
+        }
+    }
+
     // MARK: Notifications
 
     private func startup() async {
@@ -172,7 +200,8 @@ struct ContentView: View {
     }
 
     private func refreshNotifications() async {
-        await Reminders.rescheduleDaily(enabled: remindersOn, hour: reminderHour, minute: reminderMinute)
+        await Reminders.rescheduleDaily(enabled: remindersOn, hour: reminderHour, minute: reminderMinute,
+                                        language: language)
         await Reminders.scheduleExpiryReminder()
     }
 }
@@ -182,6 +211,7 @@ struct SettingsView: View {
     @Binding var remindersOn: Bool
     @Binding var reminderHour: Int
     @Binding var reminderMinute: Int
+    @Binding var language: Language
     var onChange: () -> Void
 
     private var timeBinding: Binding<Date> {
@@ -201,6 +231,18 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Language") {
+                    Picker("Language", selection: $language) {
+                        ForEach(Language.allCases) { lang in
+                            Text(lang.name).tag(lang)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    // Notifications contain the text, so reschedule them in the new language.
+                    .onChange(of: language) { _ in onChange() }
+                }
+                .listRowBackground(Theme.card)
+
                 Section("Daily text") {
                     Toggle("Daily reminder", isOn: $remindersOn)
                         .onChange(of: remindersOn) { on in
@@ -215,7 +257,7 @@ struct SettingsView: View {
                     Button("Send a test notification in 5 seconds") {
                         Task {
                             _ = await Reminders.requestAuthorization()
-                            await Reminders.sendTest()
+                            await Reminders.sendTest(language: language)
                         }
                     }
                 }
@@ -244,7 +286,7 @@ struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .navigationTitle("Reminders")
+            .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
