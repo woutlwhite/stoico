@@ -12,6 +12,7 @@ struct ContentView: View {
 
     @State private var today = Date()
     @State private var showSettings = false
+    @State private var selectedWord: WordSelection?
 
     private var item: StoicText { TextStore.text(for: today) }
 
@@ -28,11 +29,11 @@ struct ContentView: View {
                     .padding(.bottom, 18)
 
                 sectionLabel(language.name)
-                Text(item.text(in: language))
+                // Tap a word to see its translation.
+                TappableText(text: item.text(in: language), selection: $selectedWord)
                     .font(Theme.serif(20.5, relativeTo: .title3))
                     .foregroundStyle(Theme.ink)
                     .lineSpacing(8)
-                    .textSelection(.enabled)
 
                 Button(showEnglish ? language.hideEnglish : language.showEnglish) {
                     withAnimation { showEnglish.toggle() }
@@ -71,10 +72,18 @@ struct ContentView: View {
                 Task { await refreshNotifications() }
             }
         }
+        .sheet(item: $selectedWord) { selection in
+            WordTranslationView(selection: selection, language: language)
+                .presentationDetents([.height(260), .medium])
+                // Lets you tap the next word while the card is still open.
+                .presentationBackgroundInteraction(.enabled(upThrough: .height(260)))
+        }
+        .onChange(of: language) { _ in selectedWord = nil }
         .task { await startup() }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
                 today = Date()
+                selectedWord = nil
                 Task { await refreshNotifications() }
             }
         }
