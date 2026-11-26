@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import UserNotifications
 
 // Shows notifications as a banner even while the app is open.
@@ -24,5 +25,6 @@ struct StoicoApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: VocabularyWord.self)
     }
 }

@@ -1,17 +1,63 @@
 import SwiftUI
 
+/// Root of the app: the tab bar with the daily text, the vocabulary and the settings.
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
-    @AppStorage("showEnglish") private var showEnglish = true
-    @AppStorage("showOriginal") private var showOriginal = false
     @AppStorage("remindersOn") private var remindersOn = true
     @AppStorage("reminderHour") private var reminderHour = 8
     @AppStorage("reminderMinute") private var reminderMinute = 0
     @AppStorage("language") private var language: Language = .italian
 
+    var body: some View {
+        TabView {
+            Tab("Home", systemImage: "house") {
+                HomeView()
+            }
+            Tab("Vocabulary", systemImage: "character.book.closed") {
+                VocabularyView(language: language)
+            }
+            Tab("Settings", systemImage: "gearshape") {
+                SettingsView(remindersOn: $remindersOn,
+                             reminderHour: $reminderHour,
+                             reminderMinute: $reminderMinute,
+                             language: $language) {
+                    Task { await refreshNotifications() }
+                }
+            }
+        }
+        .tint(Theme.accent)
+        .task { await startup() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await refreshNotifications() }
+            }
+        }
+    }
+
+    // MARK: Notifications
+
+    private func startup() async {
+        if remindersOn { _ = await Reminders.requestAuthorization() }
+        await refreshNotifications()
+    }
+
+    private func refreshNotifications() async {
+        await Reminders.rescheduleDaily(enabled: remindersOn, hour: reminderHour, minute: reminderMinute,
+                                        language: language)
+        await Reminders.scheduleExpiryReminder()
+    }
+}
+
+/// The daily text (first tab).
+struct HomeView: View {
+    @Environment(\.scenePhase) private var scenePhase
+
+    @AppStorage("showEnglish") private var showEnglish = true
+    @AppStorage("showOriginal") private var showOriginal = false
+    @AppStorage("language") private var language: Language = .italian
+
     @State private var today = Date()
-    @State private var showSettings = false
     @State private var selectedWord: WordSelection?
 
     private var item: StoicText { TextStore.text(for: today) }
@@ -63,28 +109,17 @@ struct ContentView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Theme.background.ignoresSafeArea())
-        .tint(Theme.accent)
-        .sheet(isPresented: $showSettings) {
-            SettingsView(remindersOn: $remindersOn,
-                         reminderHour: $reminderHour,
-                         reminderMinute: $reminderMinute,
-                         language: $language) {
-                Task { await refreshNotifications() }
-            }
-        }
         .sheet(item: $selectedWord) { selection in
             WordTranslationView(selection: selection, language: language)
-                .presentationDetents([.height(260), .medium])
+                .presentationDetents([.height(300), .medium, .large])
                 // Lets you tap the next word while the card is still open.
-                .presentationBackgroundInteraction(.enabled(upThrough: .height(260)))
+                .presentationBackgroundInteraction(.enabled(upThrough: .height(300)))
         }
         .onChange(of: language) { _ in selectedWord = nil }
-        .task { await startup() }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
                 today = Date()
                 selectedWord = nil
-                Task { await refreshNotifications() }
             }
         }
     }
@@ -92,7 +127,6 @@ struct ContentView: View {
     // MARK: Pieces
 
     /// "Stoico" in small caps on the left, the date on the right, a thin rule below.
-    /// The settings button (reminders, language) is the only addition compared to the web app.
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text("Stoico")
@@ -106,13 +140,6 @@ struct ContentView: View {
             Text(language.headerDate(today))
                 .font(Theme.serif(15, relativeTo: .subheadline))
                 .foregroundStyle(Theme.muted)
-
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.muted)
-            }
-            .accessibilityLabel("Settings")
         }
         .padding(.bottom, 12)
         .overlay(alignment: .bottom) {
@@ -200,23 +227,9 @@ struct ContentView: View {
                 .padding(.top, 6)
         }
     }
-
-    // MARK: Notifications
-
-    private func startup() async {
-        if remindersOn { _ = await Reminders.requestAuthorization() }
-        await refreshNotifications()
-    }
-
-    private func refreshNotifications() async {
-        await Reminders.rescheduleDaily(enabled: remindersOn, hour: reminderHour, minute: reminderMinute,
-                                        language: language)
-        await Reminders.scheduleExpiryReminder()
-    }
 }
 
 struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
     @Binding var remindersOn: Bool
     @Binding var reminderHour: Int
     @Binding var reminderMinute: Int
@@ -296,14 +309,6 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.background)
             .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
         }
-        .tint(Theme.accent)
-        .presentationDetents([.medium, .large])
     }
 }
