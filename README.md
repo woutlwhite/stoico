@@ -13,7 +13,7 @@ shared/   Gemeinsamer Code (Tagesindex, Quellen, Benachrichtigungstext)
 
 1. Repo muss **öffentlich** sein (Pages für private Repos braucht GitHub Pro).
 2. GitHub → Repo → **Settings → Pages → Source: GitHub Actions**.
-3. GitHub → **Settings → Secrets and variables → Actions → Variables** → `PUSH_SERVER_URL` = `https://DEINE-DOMAIN.at/stoico-push`
+3. Die Adresse des Push-Backends steht in `web/src/push.js` (`https://smart-gastro.at/stoico-push`); optional überschreibbar mit der GitHub-Variable `PUSH_SERVER_URL`.
 4. Pushen. Der Workflow `.github/workflows/pages.yml` baut mit `npx vite build` und veröffentlicht auf
    `https://woutlwhite.github.io/stoico/`.
 
@@ -28,7 +28,7 @@ Der Ordner `push/` ist reines PHP (≥ 8.1, nur `openssl` und `curl`, kein Compo
 3. Test im Browser: `https://DEINE-DOMAIN.at/stoico-push/health` → `{"ok":true,...}`
 4. Cronjob in der konsoleH anlegen (alle 5 Minuten; `@hourly` geht auch, dann kommt die Erinnerung bis zu 1 h später):
    `*/5 * * * * /usr/bin/php84 /usr/home/USER/public_html/stoico-push/cron.php`
-5. GitHub-Variable `PUSH_SERVER_URL` = `https://DEINE-DOMAIN.at/stoico-push` setzen und den Pages-Workflow neu starten.
+5. Liegt das Backend woanders: Adresse in `web/src/push.js` anpassen (oder GitHub-Variable `PUSH_SERVER_URL` setzen).
 
 Beim ersten Aufruf entsteht der VAPID-Schlüssel `vapid.pem` im Datenordner – **sichern**, sonst müssen sich alle neu anmelden.
 Die Texte holt das Backend selbst von GitHub Pages (`texts_url`, alle 6 h neu) – bei neuen Texten muss am Server nichts geändert werden.

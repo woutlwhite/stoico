@@ -1,7 +1,8 @@
 // Web Push: subscribes this browser at the Stoico push backend (push/, PHP on Hetzner webhosting).
 // The server sends the daily text at the chosen time in the user's time zone.
 
-export const SERVER = (import.meta.env.VITE_PUSH_SERVER || '').replace(/\/+$/, '');
+// Address of the push backend (push/ on the Hetzner webhosting). VITE_PUSH_SERVER can override it.
+export const SERVER = (import.meta.env.VITE_PUSH_SERVER || 'https://smart-gastro.at/stoico-push').replace(/\/+$/, '');
 
 export const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
