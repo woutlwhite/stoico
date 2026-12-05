@@ -1,4 +1,4 @@
-// Shared by the web app (src/) and the push server (server/).
+// Used by the web app (src/). push/lib.php mirrors dayIndex and the notification text in PHP.
 // Pure functions, no browser or Node APIs.
 
 export const LANGUAGES = ['it', 'es', 'de'];

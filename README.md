@@ -4,7 +4,7 @@ Ein stoischer Text pro Tag (Italienisch, Spanisch, Deutsch) als Web-App mit täg
 
 ```
 web/      Web-App (Vite, Vanilla JS, keine npm-Pakete) → GitHub Pages
-server/   Push-Server (Node, keine npm-Pakete) → Hetzner
+push/     Push-Backend (PHP + Cronjob) → Hetzner-Webhosting
 shared/   Gemeinsamer Code (Tagesindex, Quellen, Benachrichtigungstext)
 (Das iOS-Projekt liegt im Branch `ios`.)
 ```
@@ -13,39 +13,25 @@ shared/   Gemeinsamer Code (Tagesindex, Quellen, Benachrichtigungstext)
 
 1. Repo muss **öffentlich** sein (Pages für private Repos braucht GitHub Pro).
 2. GitHub → Repo → **Settings → Pages → Source: GitHub Actions**.
-3. GitHub → **Settings → Secrets and variables → Actions → Variables** → `PUSH_SERVER_URL` = `https://push.DEINE-DOMAIN.at`
+3. GitHub → **Settings → Secrets and variables → Actions → Variables** → `PUSH_SERVER_URL` = `https://DEINE-DOMAIN.at/stoico-push`
 4. Pushen. Der Workflow `.github/workflows/pages.yml` baut mit `npx vite build` und veröffentlicht auf
    `https://woutlwhite.github.io/stoico/`.
 
 Lokal muss nichts installiert werden. Wer lokal testen will: `cd web && npx vite`.
 
-## 2. Push-Server auf Hetzner
+## 2. Push-Backend auf dem Hetzner-Webhosting (PHP + Cronjob)
 
-Voraussetzung: kleiner Hetzner-Server (CX22 reicht), Ubuntu, eine Subdomain (z. B. `push.deine-domain.at`) mit A-Record auf die Server-IP.
+Der Ordner `push/` ist reines PHP (≥ 8.1, nur `openssl` und `curl`, kein Composer). Keine eigene Domain nötig – eine vorhandene Domain mit HTTPS reicht.
 
-```bash
-# Node 22 + Caddy
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash -
-sudo apt install -y nodejs caddy git
+1. `push/` per FTP/SFTP hochladen, z. B. nach `public_html/stoico-push/` → URL `https://DEINE-DOMAIN.at/stoico-push`.
+2. `config.example.php` als `config.php` kopieren und anpassen (E-Mail für `vapid_subject`; `data_dir` am besten **außerhalb** von `public_html`, z. B. `/usr/home/USER/stoico-data`).
+3. Test im Browser: `https://DEINE-DOMAIN.at/stoico-push/health` → `{"ok":true,...}`
+4. Cronjob in der konsoleH anlegen (alle 5 Minuten; `@hourly` geht auch, dann kommt die Erinnerung bis zu 1 h später):
+   `*/5 * * * * /usr/bin/php84 /usr/home/USER/public_html/stoico-push/cron.php`
+5. GitHub-Variable `PUSH_SERVER_URL` = `https://DEINE-DOMAIN.at/stoico-push` setzen und den Pages-Workflow neu starten.
 
-# Code holen
-sudo useradd -r -s /usr/sbin/nologin stoico
-sudo git clone https://github.com/woutlwhite/stoico.git /opt/stoico
-sudo mkdir -p /opt/stoico/server/data && sudo chown -R stoico /opt/stoico/server/data
-
-# Dienst (vorher VAPID_SUBJECT auf deine E-Mail setzen)
-sudo cp /opt/stoico/server/stoico-push.service /etc/systemd/system/
-sudo systemctl enable --now stoico-push
-
-# HTTPS (Domain in der Datei anpassen)
-sudo cp /opt/stoico/server/Caddyfile /etc/caddy/Caddyfile
-sudo systemctl reload caddy
-
-curl https://push.DEINE-DOMAIN.at/health
-```
-
-Beim ersten Start erzeugt der Server VAPID-Schlüssel in `server/data/vapid.json` – **diese Datei sichern**, sonst müssen sich alle neu anmelden.
-Updates (z. B. neue Texte): `cd /opt/stoico && sudo git pull && sudo systemctl restart stoico-push`.
+Beim ersten Aufruf entsteht der VAPID-Schlüssel `vapid.pem` im Datenordner – **sichern**, sonst müssen sich alle neu anmelden.
+Die Texte holt das Backend selbst von GitHub Pages (`texts_url`, alle 6 h neu) – bei neuen Texten muss am Server nichts geändert werden.
 
 ### API
 | Methode | Pfad | Zweck |
@@ -56,7 +42,7 @@ Updates (z. B. neue Texte): `cd /opt/stoico && sudo git pull && sudo systemctl r
 | POST | `/test` | `{endpoint, lang}` → sofort senden |
 | GET | `/health` | Status |
 
-Der Server prüft alle 30 s, wem in seiner Zeitzone die gewählte Uhrzeit erreicht ist, und schickt den Text des Tages (gleiche Regel wie die App: Tage seit 1.1.2026 modulo Anzahl Texte).
+`cron.php` schickt jedem, dessen Uhrzeit in seiner Zeitzone heute erreicht ist (höchstens 3 h verspätet), einmal den Text des Tages (gleiche Regel wie die App: Tage seit 1.1.2026 modulo Anzahl Texte).
 
 ## iPhone
 Push funktioniert ab iOS 16.4 nur, wenn die Seite über **Teilen → Zum Home-Bildschirm** installiert und von dort geöffnet wird.

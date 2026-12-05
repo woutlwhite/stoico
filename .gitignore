@@ -1,5 +1,7 @@
 node_modules/
 web/dist/
-server/data/
+push/config.php
+push/data/*
+!push/data/.htaccess
 .DS_Store
 xcuserdata/

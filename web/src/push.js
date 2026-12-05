@@ -1,4 +1,4 @@
-// Web Push: subscribes this browser at the Stoico push server (server/ on Hetzner).
+// Web Push: subscribes this browser at the Stoico push backend (push/, PHP on Hetzner webhosting).
 // The server sends the daily text at the chosen time in the user's time zone.
 
 export const SERVER = (import.meta.env.VITE_PUSH_SERVER || '').replace(/\/+$/, '');

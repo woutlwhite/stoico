@@ -1,0 +1,9 @@
+# Stoico push API
+Options -Indexes
+<FilesMatch "^(lib|cron|config|config\.example)\.php$|\.(pem|json|md)$">
+  Require all denied
+</FilesMatch>
+RewriteEngine On
+RewriteRule ^data(/|$) - [F]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(.*)$ index.php/$1 [L,QSA]
