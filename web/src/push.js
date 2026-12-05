@@ -2,7 +2,7 @@
 // The server sends the daily text at the chosen time in the user's time zone.
 
 // Address of the push backend (push/ on the Hetzner webhosting). VITE_PUSH_SERVER can override it.
-export const SERVER = (import.meta.env.VITE_PUSH_SERVER || 'https://smart-gastro.at/stoico-push').replace(/\/+$/, '');
+export const SERVER = (import.meta.env.VITE_PUSH_SERVER || 'https://tasks.blosshaxat.at/stoico-push').replace(/\/+$/, '');
 
 export const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 

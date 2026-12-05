@@ -2,7 +2,7 @@
 // Sends the daily text to everyone whose reminder time has come today.
 // Run by the hosting's cron job, ideally every 5 minutes (works with @hourly too,
 // then messages arrive up to an hour late):
-//   */5 * * * *  /usr/bin/php84 /usr/home/USER/public_html/stoico-push/cron.php
+//   */5 * * * *  /usr/bin/php84 /usr/home/USER/public_html/tasks/stoico-push/cron.php
 
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }

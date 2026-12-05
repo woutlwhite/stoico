@@ -13,7 +13,7 @@ shared/   Gemeinsamer Code (Tagesindex, Quellen, Benachrichtigungstext)
 
 1. Repo muss **öffentlich** sein (Pages für private Repos braucht GitHub Pro).
 2. GitHub → Repo → **Settings → Pages → Source: GitHub Actions**.
-3. Die Adresse des Push-Backends steht in `web/src/push.js` (`https://smart-gastro.at/stoico-push`); optional überschreibbar mit der GitHub-Variable `PUSH_SERVER_URL`.
+3. Die Adresse des Push-Backends steht in `web/src/push.js` (`https://tasks.blosshaxat.at/stoico-push`); optional überschreibbar mit der GitHub-Variable `PUSH_SERVER_URL`.
 4. Pushen. Der Workflow `.github/workflows/pages.yml` baut mit `npx vite build` und veröffentlicht auf
    `https://woutlwhite.github.io/stoico/`.
 
