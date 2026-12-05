@@ -41,7 +41,6 @@ body {
   margin: 0 auto;
   padding: 28px 22px calc(var(--tabbar-h) + 56px + env(safe-area-inset-bottom));
 }
-body.sheet-open .view { padding-bottom: calc(var(--tabbar-h) + 320px + env(safe-area-inset-bottom)); }
 
 /* ---------- Home ---------- */
 header {
@@ -72,72 +71,15 @@ header {
   font-weight: 600;
 }
 .main-text { font-size: 1.28rem; line-height: 1.62; margin: 0; }
-.main-text .w { cursor: pointer; border-radius: 3px; }
-.main-text .w.sel { background: var(--hl); }
-.toggle-row { margin: 30px 0 26px; text-align: center; }
-
-.pill {
-  font-family: var(--sans);
-  font-size: .95rem;
-  color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 11px 22px;
-  min-height: 44px;
-  cursor: pointer;
-}
-.pill:active { transform: scale(.98); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.en { border-top: 1px solid var(--line); padding-top: 22px; }
-.en p.body { margin: 0; font-size: 1.05rem; color: var(--muted); }
-.linkbtn {
-  font-family: var(--sans);
-  font-size: .82rem;
-  color: var(--accent);
-  background: none;
-  border: 0;
-  padding: 0;
-  margin-top: 14px;
-  cursor: pointer;
-}
-.caption { font-family: var(--sans); font-size: .75rem; color: var(--muted); margin: 4px 0 0; }
-.meaning { margin-top: 28px; }
-.meaning p.body { margin: 0; font-size: 1.05rem; color: var(--ink); }
-.de-meaning { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 30px; }
-.note { margin-top: 40px; font-size: .8rem; color: var(--muted); text-align: center; }
+.de-text, .de-meaning { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 30px; }
+.de-text p.body { margin: 0; font-size: 1.05rem; line-height: 1.6; color: var(--muted); }
+.de-meaning p.body { margin: 0; font-size: 1.08rem; line-height: 1.6; color: var(--ink); }
+.credit { margin-top: 34px; font-family: var(--sans); font-size: .75rem; color: var(--muted); text-align: center; }
+.note { margin-top: 10px; font-size: .8rem; color: var(--muted); text-align: center; }
 
-/* ---------- Word sheet ---------- */
-.sheet {
-  position: fixed;
-  left: 0; right: 0;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-  max-height: 300px;
-  overflow-y: auto;
-  background: var(--bg);
-  border-top: 1px solid var(--line);
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, .12);
-  border-radius: 16px 16px 0 0;
-  padding: 18px 22px 22px;
-  z-index: 20;
-}
-.sheet-inner { max-width: 38rem; margin: 0 auto; }
-.sheet-head { display: flex; align-items: baseline; gap: 8px; }
-.sheet-word { font-size: 1.5rem; font-weight: 600; }
-.sheet-lemma { font-size: 1.05rem; font-style: italic; color: var(--muted); }
-.sheet-head .spacer { flex: 1; }
-.sheet-btn {
-  font-family: var(--sans); font-size: .9rem; color: var(--accent);
-  background: none; border: 0; cursor: pointer; padding: 4px 6px;
-}
-.meanings { list-style: none; margin: 10px 0 0; padding: 0; }
-.meanings li { border-bottom: 1px solid var(--line); padding: 4px 0; font-size: 1.05rem; }
-.sheet .label { margin-top: 18px; }
-.sheet-inf { font-size: 1.25rem; font-style: italic; }
-.empty { font-family: var(--sans); font-size: .85rem; color: var(--muted); }
-
-/* ---------- Lists (vocabulary, settings) ---------- */
+/* ---------- Lists (settings) ---------- */
 h1.title { font-family: var(--sans); font-size: 2rem; margin: 8px 0 20px; letter-spacing: -.01em; }
 .group-label {
   font-family: var(--sans); font-size: .78rem; text-transform: uppercase;
@@ -151,10 +93,6 @@ h1.title { font-family: var(--sans); font-size: 2rem; margin: 8px 0 20px; letter
 }
 .row + .row { border-top: 1px solid var(--line); }
 .row .grow { flex: 1; }
-.row.vocab { align-items: flex-start; font-family: var(--serif); }
-.vocab-word { font-size: 1.18rem; font-weight: 600; }
-.vocab-mean { font-size: 1rem; }
-.vocab-inf { font-size: .95rem; color: var(--muted); margin-top: 2px; }
 .del { color: var(--muted); background: none; border: 0; font-size: 1.3rem; cursor: pointer; padding: 0 4px; }
 .footnote { font-family: var(--sans); font-size: .8rem; color: var(--muted); margin: 8px 4px 0; line-height: 1.45; }
 .placeholder { text-align: center; color: var(--muted); font-family: var(--sans); margin-top: 25vh; }

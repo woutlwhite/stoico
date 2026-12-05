@@ -1,5 +1,5 @@
 // Stoico service worker: offline cache + push notifications.
-const CACHE = 'stoico-v2';
+const CACHE = 'stoico-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 

@@ -1,7 +1,7 @@
 {
   "name": "Stoico",
   "short_name": "Stoico",
-  "description": "Un testo stoico al giorno.",
+  "description": "Ein stoischer Text pro Tag.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

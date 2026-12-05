@@ -62,4 +62,4 @@ Der Server prüft alle 30 s, wem in seiner Zeitzone die gewählte Uhrzeit erreic
 Push funktioniert ab iOS 16.4 nur, wenn die Seite über **Teilen → Zum Home-Bildschirm** installiert und von dort geöffnet wird.
 
 ## Deutsch
-Bei Sprache *Deutsch* zeigt die App nur den deutschen Text und die deutsche Erklärung („Was er meint“) – kein Englisch, kein Wörterbuch-Tab (das Wörterbuch liefert nur englische Bedeutungen). Die deutschen Texte stehen in `web/public/data/texts.json` in den Feldern `de` und `meaning_de`.
+Grundlage sind gemeinfreie deutsche Übersetzungen: Marc Aurel (F. C. Schneider), Epiktet (Carl Hilty), Seneca (Forbiger/Schmidt, 1909). Bei *Deutsch* zeigt die App den deutschen Text und die Erklärung („Was er meint“). Bei *Italiano* und *Español* steht oben eine moderne Übertragung aus dem Deutschen, darunter der deutsche Text und die deutsche Erklärung. Kein Englisch. Daten: `web/public/data/texts.json` (Felder `author`, `work`, `ref`, `de`, `it`, `es`, `meaning_de`). Das Wörterbuch (Wort antippen, Vokabeln) ist vorerst entfernt und wird neu aufgebaut.

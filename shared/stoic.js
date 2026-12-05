@@ -3,26 +3,31 @@
 
 export const LANGUAGES = ['it', 'es', 'de'];
 
-/** Italian work names in the sources and their Spanish / German equivalents. */
-const SOURCE_NAMES = [
-  // [italian, spanish, german]
-  ['Marco Aurelio', 'Marco Aurelio', 'Marc Aurel'],
-  ['Seneca', 'Séneca', 'Seneca'],
-  ['Epitteto', 'Epicteto', 'Epiktet'],
-  ['Meditazioni', 'Meditaciones', 'Selbstbetrachtungen'],
-  ['Manuale', 'Manual', 'Handbüchlein der Moral'],
-  ["Dell'ira", 'Sobre la ira', 'Über den Zorn'],
-  ['Della vita felice', 'Sobre la vida feliz', 'Vom glücklichen Leben'],
-  ['Della brevità della vita', 'Sobre la brevedad de la vida', 'Von der Kürze des Lebens'],
-  ['Della fermezza del saggio', 'Sobre la firmeza del sabio', 'Von der Standhaftigkeit des Weisen'],
-  ["Della tranquillità dell'animo", 'Sobre la tranquilidad del ánimo', 'Von der Seelenruhe'],
-  ['Della provvidenza', 'Sobre la providencia', 'Von der Vorsehung'],
-  ["Dell'ozio", 'Sobre el ocio', 'Von der Muße'],
-  ['Della clemenza', 'Sobre la clemencia', 'Über die Milde'],
-  ['Consolazione a Elvia', 'Consolación a Helvia', 'Trostschrift an Helvia'],
-  ['Consolazione a Marcia', 'Consolación a Marcia', 'Trostschrift an Marcia'],
-  ['Consolazione a Polibio', 'Consolación a Polibio', 'Trostschrift an Polybius'],
-];
+const AUTHORS = {
+  marcus: { it: 'Marco Aurelio', es: 'Marco Aurelio', de: 'Marc Aurel' },
+  epictetus: { it: 'Epitteto', es: 'Epicteto', de: 'Epiktet' },
+  seneca: { it: 'Seneca', es: 'Séneca', de: 'Seneca' },
+};
+
+const WORKS = {
+  meditations: { it: 'Pensieri', es: 'Meditaciones', de: 'Selbstbetrachtungen' },
+  manual: { it: 'Manuale', es: 'Manual', de: 'Handbüchlein der Moral' },
+  letters: { it: 'Lettere a Lucilio', es: 'Cartas a Lucilio', de: 'Briefe an Lucilius' },
+  vita: { it: 'La vita felice', es: 'Sobre la vida feliz', de: 'Vom glücklichen Leben' },
+  brev: { it: 'La brevità della vita', es: 'Sobre la brevedad de la vida', de: 'Von der Kürze des Lebens' },
+  tranq: { it: "La tranquillità dell'animo", es: 'Sobre la tranquilidad del ánimo', de: 'Von der Gemütsruhe' },
+  marcia: { it: 'Consolazione a Marcia', es: 'Consolación a Marcia', de: 'Trostschrift an Marcia' },
+  helvia: { it: 'Consolazione alla madre Elvia', es: 'Consolación a su madre Helvia', de: 'Trostschrift an seine Mutter Helvia' },
+};
+
+/** Public-domain German translations the texts are taken from. */
+const TRANSLATORS = {
+  marcus: 'F. C. Schneider (hrsg. von A. von Gleichen-Rußwurm)',
+  epictetus: 'Carl Hilty',
+  seneca: 'Albert Forbiger (1867), bearb. von Heinrich Schmidt (1909)',
+};
+
+const CHAPTER = { it: 'cap.', es: 'cap.', de: 'Kap.' };
 
 /** Same rule as the iOS app: days since 1 Jan 2026 (local date), modulo the number of texts. */
 export function dayIndex({ year, month, day }, count) {
@@ -40,39 +45,50 @@ export function partsInZone(date, timeZone) {
   return { year: +p.year, month: +p.month, day: +p.day, hour: +p.hour, minute: +p.minute };
 }
 
+/** The text in the chosen language (German is the base text). */
 export function textIn(item, lang) {
-  return item[lang] || item.it;
+  return item[lang] || item.de;
 }
 
-/** German shows its own explanation; Italian and Spanish show the English one. */
-export function meaningIn(item, lang) {
-  return lang === 'de' ? item.meaning_de : item.meaning;
+/** The German base text. */
+export function germanText(item) {
+  return item.de;
 }
 
-/** "Séneca · Sobre la ira, libro I, XXI" / "Seneca · Über den Zorn, Buch I, XXI" */
-export function sourceIn(item, lang) {
-  if (lang === 'it') return item.source;
-  const col = lang === 'es' ? 1 : 2;
-  let s = item.source;
-  for (const row of SOURCE_NAMES) s = s.split(row[0]).join(row[col]);
-  if (lang === 'de') s = s.replace(', libro ', ', Buch ');
-  return s;
+/** "What he means" – always in German. */
+export function meaningOf(item) {
+  return item.meaning_de;
 }
 
 export function authorIn(item, lang) {
-  return sourceIn(item, lang).split(' · ')[0];
+  return AUTHORS[item.author]?.[lang] ?? item.author;
 }
 
-/** "trad. Aubrey Stewart, 1889" → German: "nach der Übersetzung von Aubrey Stewart, 1889" */
-export function translatorIn(item, lang) {
-  if (lang !== 'de') return item.translator;
-  return item.translator.replace(/^trad\.\s*/, 'nach der Übersetzung von ');
+export function workIn(item, lang) {
+  return WORKS[item.work]?.[lang] ?? item.work;
+}
+
+/** "Seneca · Von der Kürze des Lebens, Kap. 8" */
+export function sourceIn(item, lang) {
+  let s = `${authorIn(item, lang)} · ${workIn(item, lang)}`;
+  if (item.ref) {
+    s += item.author === 'marcus' ? ` ${item.ref}` : `, ${CHAPTER[lang]} ${item.ref}`;
+  }
+  return s;
+}
+
+/** Credit line, in German (the UI is German throughout). */
+export function translatorLine(item, lang) {
+  const t = TRANSLATORS[item.author];
+  if (lang === 'de') return `Übersetzung: ${t}`;
+  const name = lang === 'it' ? 'Italienisch' : 'Spanisch';
+  return `Deutsch: ${t} · ${name} aus dem Deutschen übertragen`;
 }
 
 /** First sentence of the text, at most 150 characters, for notifications. */
 export function excerpt(item, lang) {
   const text = textIn(item, lang).trim();
-  const m = text.match(/^[\s\S]*?[.?!]/);
+  const m = text.match(/^[\s\S]*?[.?!](?=\s|$)/);
   let sentence = m ? m[0] : text;
   if (sentence.length > 150) {
     const cut = sentence.slice(0, 150);

@@ -1,15 +1,12 @@
 import './style.css';
 import { LANG } from './i18n.js';
-import { lookup, loadDictionary, wordsFor, isSaved, saveWord, removeWord } from './words.js';
 import * as push from './push.js';
-import { dayIndex, textIn, meaningIn, sourceIn, translatorIn } from '../../shared/stoic.js';
+import { dayIndex, textIn, germanText, meaningOf, sourceIn, translatorLine } from '../../shared/stoic.js';
 
 // ---------- Settings (was @AppStorage) ----------
 
 const DEFAULTS = {
   language: 'it',
-  showEnglish: true,
-  showOriginal: false,
   remindersOn: false,
   reminderTime: '08:00',
 };
@@ -36,7 +33,6 @@ function setSetting(key, value) {
 let texts = [];
 let today = new Date();
 let tab = 'home';
-let selected = null; // { index, word }
 let pushStatus = '';
 
 const $ = (sel) => document.querySelector(sel);
@@ -55,17 +51,14 @@ function todaysText() {
 
 const ICONS = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
-  vocab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4a1 1 0 0 1 1-1h12v16H6.5A1.5 1.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H18v-3"/><path d="M9.5 13 12 7l2.5 6M10.3 11h3.4"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
-  bookmark: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="vertical-align:-2px"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
-  bookmarkFill: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="vertical-align:-2px"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
 };
 
 // ---------- Tab bar ----------
 
-/** German has no vocabulary tab: the dictionary only gives English meanings. */
+/** The vocabulary tab is gone until the new (German) dictionary exists. */
 function tabsForLanguage() {
-  return lang() === 'de' ? ['home', 'settings'] : ['home', 'vocab', 'settings'];
+  return ['home', 'settings'];
 }
 
 function renderTabbar() {
@@ -81,164 +74,57 @@ $('#tabbar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tab]');
   if (!b) return;
   tab = b.dataset.tab;
-  closeSheet();
   render();
   window.scrollTo(0, 0);
 });
 
 // ---------- Home ----------
 
-function wordSpans(text) {
-  let i = 0;
-  return esc(text).replace(/\p{L}+/gu, (w) => {
-    const idx = i++;
-    return `<span class="w${selected?.index === idx ? ' sel' : ''}" data-i="${idx}">${w}</span>`;
-  });
-}
-
 function renderHome() {
   const item = todaysText();
   const l = L();
   const u = ui();
-  const isGerman = lang() === 'de';
+  const code = lang();
   let html = `
     <header>
       <span class="brand">Stoico</span>
       <span class="date">${esc(l.date(today))}</span>
     </header>
-    <p class="source">${esc(sourceIn(item, lang()))} — ${esc(translatorIn(item, lang()))}</p>
+    <p class="source">${esc(sourceIn(item, code))}</p>`;
+
+  if (code !== 'de') {
+    // Italian / Spanish: modern translation of the German text, then the German text itself.
+    html += `
     <section lang="${l.htmlLang}">
       <p class="label">${esc(l.name)}</p>
-      <p class="main-text${isGerman ? '' : ' tappable'}" id="main-text">${isGerman ? esc(textIn(item, 'de')) : wordSpans(textIn(item, lang()))}</p>
+      <p class="main-text">${esc(textIn(item, code))}</p>
+    </section>
+    <section class="de-text" lang="de">
+      <p class="label">${esc(u.german)}</p>
+      <p class="body">${esc(germanText(item))}</p>
     </section>`;
-
-  if (isGerman) {
-    // German: only the German text and the German explanation. No English anywhere.
-    const meaning = meaningIn(item, 'de');
-    if (meaning) {
-      html += `
-      <section class="de-meaning" lang="de">
-        <p class="label">${esc(u.whatHeMeans)}</p>
-        <p class="main-text" style="font-size:1.08rem">${esc(meaning)}</p>
-      </section>`;
-    }
   } else {
     html += `
-    <div class="toggle-row">
-      <button type="button" class="pill" id="toggle-en" aria-expanded="${settings.showEnglish}">
-        ${esc(settings.showEnglish ? l.hideEnglish : l.showEnglish)}
-      </button>
-    </div>`;
-    if (settings.showEnglish) {
-      const orig = settings.showOriginal;
-      const meaning = meaningIn(item, lang());
-      html += `
-      <section class="en" lang="en">
-        <p class="label">${esc(orig ? u.englishOriginal : u.english)}</p>
-        <p class="body">${esc(orig ? item.original : item.en)}</p>
-        <button type="button" class="linkbtn" id="toggle-orig">${esc(orig ? u.showModern : u.showOriginal)}</button>
-        <p class="caption">${esc(orig ? u.originalCaption(item.translator.replace(/^trad\.\s*/, '')) : u.modernCaption)}</p>
-        ${meaning ? `<div class="meaning"><p class="label">${esc(u.whatHeMeans)}</p><p class="body">${esc(meaning)}</p></div>` : ''}
-      </section>`;
-    }
+    <section lang="de">
+      <p class="label">${esc(l.name)}</p>
+      <p class="main-text">${esc(germanText(item))}</p>
+    </section>`;
   }
 
-  html += `<p class="note">${esc(l.footer)}</p>`;
+  const meaning = meaningOf(item);
+  if (meaning) {
+    html += `
+    <section class="de-meaning" lang="de">
+      <p class="label">${esc(u.whatHeMeans)}</p>
+      <p class="body meaning-text">${esc(meaning)}</p>
+    </section>`;
+  }
+
+  html += `
+    <p class="credit" lang="de">${esc(translatorLine(item, code))}</p>
+    <p class="note" lang="de">${esc(u.footer)}</p>`;
   $('#view-home').innerHTML = html;
 }
-
-$('#view-home').addEventListener('click', (e) => {
-  if (e.target.closest('#toggle-en')) {
-    setSetting('showEnglish', !settings.showEnglish);
-    renderHome();
-    return;
-  }
-  if (e.target.closest('#toggle-orig')) {
-    setSetting('showOriginal', !settings.showOriginal);
-    renderHome();
-    return;
-  }
-  const w = e.target.closest('.tappable .w');
-  if (w) {
-    selected = { index: +w.dataset.i, word: w.textContent };
-    for (const el of document.querySelectorAll('.w.sel')) el.classList.remove('sel');
-    w.classList.add('sel');
-    openSheet();
-  }
-});
-
-// ---------- Word sheet ----------
-
-async function openSheet() {
-  const sel = selected;
-  const sheet = $('#sheet');
-  const entry = await lookup(sel.word, lang());
-  if (sel !== selected) return; // another word was tapped meanwhile
-  const u = ui();
-  const saved = isSaved(sel.word, lang());
-  const list = (arr) => `<ul class="meanings">${arr.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>`;
-  sheet.innerHTML = `
-    <div class="sheet-inner">
-      <div class="sheet-head">
-        <span class="sheet-word">${esc(sel.word)}</span>
-        ${entry?.lemma && !entry.infinitive ? `<span class="sheet-lemma">→ ${esc(entry.lemma)}</span>` : ''}
-        <span class="spacer"></span>
-        ${entry ? `<button type="button" class="sheet-btn" id="save-word">${saved ? ICONS.bookmarkFill : ICONS.bookmark} ${esc(saved ? u.saved : u.save)}</button>` : ''}
-        <button type="button" class="sheet-btn" id="close-sheet" aria-label="${esc(u.close)}">✕</button>
-      </div>
-      ${entry ? list(entry.meanings) : `<p class="empty">${esc(u.noTranslation)}</p>`}
-      ${entry?.infinitive ? `<p class="label">${esc(u.infinitive)}</p><div class="sheet-inf">${esc(entry.infinitive)}</div>${list(entry.infinitiveMeanings)}` : ''}
-    </div>`;
-  sheet.hidden = false;
-  document.body.classList.add('sheet-open');
-  sheet._entry = entry;
-}
-
-function closeSheet() {
-  selected = null;
-  $('#sheet').hidden = true;
-  document.body.classList.remove('sheet-open');
-  for (const el of document.querySelectorAll('.w.sel')) el.classList.remove('sel');
-}
-
-$('#sheet').addEventListener('click', (e) => {
-  if (e.target.closest('#close-sheet')) return closeSheet();
-  if (e.target.closest('#save-word') && selected) {
-    if (isSaved(selected.word, lang())) removeWord(selected.word, lang());
-    else saveWord(selected.word, lang(), $('#sheet')._entry);
-    navigator.vibrate?.(10);
-    openSheet();
-  }
-});
-
-// ---------- Vocabulary ----------
-
-function renderVocab() {
-  const u = ui();
-  const words = wordsFor(lang());
-  let html = `<h1 class="title">${esc(u.vocabTitle)}</h1>`;
-  if (!words.length) {
-    html += `<div class="placeholder"><strong>${esc(u.vocabEmpty)}</strong>${esc(u.vocabEmptyHint)}</div>`;
-  } else {
-    html += `<div class="card">${words.map((w) => `
-      <div class="row vocab">
-        <div class="grow">
-          <div class="vocab-word">${esc(w.word)}</div>
-          <div class="vocab-mean">${esc(w.meanings.join(', '))}</div>
-          ${w.infinitive ? `<div class="vocab-inf"><i>${esc(w.infinitive)}</i>${w.infinitiveMeanings.length ? ' — ' + esc(w.infinitiveMeanings.join(', ')) : ''}</div>` : ''}
-        </div>
-        <button type="button" class="del" data-del="${esc(w.word)}" aria-label="${esc(u.remove)} ${esc(w.word)}">✕</button>
-      </div>`).join('')}</div>`;
-  }
-  $('#view-vocab').innerHTML = html;
-}
-
-$('#view-vocab').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-del]');
-  if (!b) return;
-  removeWord(b.dataset.del, lang());
-  renderVocab();
-});
 
 // ---------- Settings ----------
 
@@ -260,6 +146,7 @@ function renderSettings() {
           <button type="button" role="radio" aria-checked="${code === lang()}" class="${code === lang() ? 'on' : ''}" data-lang="${code}">${esc(l.name)}</button>`).join('')}
       </div>
     </div></div>
+    <p class="footnote">${esc(u.languageHint)}</p>
 
     <p class="group-label">${esc(u.dailyText)}</p>
     <div class="card">
@@ -303,7 +190,6 @@ $('#view-settings').addEventListener('click', async (e) => {
   const langBtn = e.target.closest('[data-lang]');
   if (langBtn && langBtn.dataset.lang !== lang()) {
     setSetting('language', langBtn.dataset.lang);
-    closeSheet();
     render();
     // Notifications contain the text, so tell the server the new language.
     syncPush();
@@ -347,7 +233,6 @@ function render() {
   document.documentElement.lang = L().htmlLang;
   renderTabbar();
   if (tab === 'home') renderHome();
-  if (tab === 'vocab') renderVocab();
   if (tab === 'settings') renderSettings();
 }
 
@@ -357,7 +242,6 @@ document.addEventListener('visibilitychange', () => {
   const now = new Date();
   if (now.toDateString() !== today.toDateString()) {
     today = now;
-    closeSheet();
     render();
   }
   if (settings.remindersOn) syncPush();
@@ -370,7 +254,6 @@ async function start() {
   texts = await fetch(`${import.meta.env.BASE_URL}data/texts.json`).then((r) => r.json());
   texts.sort((a, b) => a.day - b.day);
   render();
-  loadDictionary(lang());
   if (settings.remindersOn) syncPush();
 }
 
