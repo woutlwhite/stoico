@@ -143,3 +143,41 @@ input[type="time"] {
 }
 .tabbar button svg { width: 24px; height: 24px; }
 .tabbar button.on { color: var(--accent); }
+
+.main-text .w { cursor: pointer; border-radius: 3px; }
+.main-text .w.sel { background: var(--hl); }
+/* ---------- Word sheet ---------- */
+.sheet {
+  position: fixed;
+  left: 0; right: 0;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  max-height: 300px;
+  overflow-y: auto;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .12);
+  border-radius: 16px 16px 0 0;
+  padding: 18px 22px 22px;
+  z-index: 20;
+}
+.sheet-inner { max-width: 38rem; margin: 0 auto; }
+.sheet-head { display: flex; align-items: baseline; gap: 8px; }
+.sheet-word { font-size: 1.5rem; font-weight: 600; }
+.sheet-lemma { font-size: 1.05rem; font-style: italic; color: var(--muted); }
+.sheet-head .spacer { flex: 1; }
+.sheet-btn {
+  font-family: var(--sans); font-size: .9rem; color: var(--accent);
+  background: none; border: 0; cursor: pointer; padding: 4px 6px;
+}
+.meanings { list-style: none; margin: 10px 0 0; padding: 0; }
+.meanings li { border-bottom: 1px solid var(--line); padding: 4px 0; font-size: 1.05rem; }
+.sheet .label { margin-top: 18px; }
+.sheet-inf { font-size: 1.25rem; font-style: italic; }
+.empty { font-family: var(--sans); font-size: .85rem; color: var(--muted); }
+
+body.sheet-open .view { padding-bottom: calc(var(--tabbar-h) + 320px + env(safe-area-inset-bottom)); }
+.row.vocab { align-items: flex-start; font-family: var(--serif); }
+.vocab-word { font-size: 1.18rem; font-weight: 600; }
+.vocab-lemma { font-size: .95rem; font-weight: 400; font-style: italic; color: var(--muted); }
+.vocab-mean { font-size: 1rem; }
+.hint { font-family: var(--sans); font-size: .75rem; color: var(--muted); margin: 8px 0 0; }

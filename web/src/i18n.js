@@ -2,7 +2,16 @@
 // (and the date) follow the chosen language. No English anywhere.
 
 const ui = {
-  tabs: { home: 'Start', settings: 'Einstellungen' },
+  tabs: { home: 'Start', vocab: 'Vokabeln', settings: 'Einstellungen' },
+  tapHint: 'Wort antippen für die Übersetzung',
+  noTranslation: 'Keine Übersetzung gefunden.',
+  save: 'Merken',
+  saved: 'Gemerkt',
+  close: 'Schließen',
+  vocabTitle: 'Vokabelheft',
+  vocabEmpty: 'Noch keine Wörter',
+  vocabEmptyHint: 'Tippe im Text des Tages auf ein Wort und wähle „Merken“.',
+  remove: 'Entfernen',
   german: 'Deutsch',
   whatHeMeans: 'Was er meint',
   settingsTitle: 'Einstellungen',
