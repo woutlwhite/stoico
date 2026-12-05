@@ -1,0 +1,22 @@
+# /etc/systemd/system/stoico-push.service
+[Unit]
+Description=Stoico push server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=stoico
+WorkingDirectory=/opt/stoico/server
+ExecStart=/usr/bin/node server.js
+Restart=always
+Environment=PORT=8787
+Environment=ALLOWED_ORIGIN=https://woutlwhite.github.io
+Environment=VAPID_SUBJECT=mailto:CHANGE-ME@example.com
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/stoico/server/data
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

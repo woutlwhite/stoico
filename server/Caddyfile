@@ -1,0 +1,5 @@
+# /etc/caddy/Caddyfile — Caddy holt das HTTPS-Zertifikat automatisch.
+# push.DEINE-DOMAIN.at durch deine (Sub-)Domain ersetzen; der DNS-A-Record muss auf den Hetzner-Server zeigen.
+push.DEINE-DOMAIN.at {
+	reverse_proxy 127.0.0.1:8787
+}

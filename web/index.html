@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stoico</title>
+<meta name="description" content="Un testo stoico al giorno.">
+<meta name="theme-color" content="#f5efe3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1815" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stoico">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body>
+<div id="app">
+  <section class="view" id="view-home" data-view="home"></section>
+  <section class="view" id="view-vocab" data-view="vocab" hidden></section>
+  <section class="view" id="view-settings" data-view="settings" hidden></section>
+</div>
+
+<aside class="sheet" id="sheet" hidden aria-live="polite"></aside>
+
+<nav class="tabbar" id="tabbar"></nav>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
